@@ -51,6 +51,25 @@ Routing should find the cheapest model that does the job, not the best model. So
 
 The method, every table and the limits are in [docs/ROUTE_OPTIONS_2026-11.md](docs/ROUTE_OPTIONS_2026-11.md). `python -m router report` recounts every table from the files in `data/`.
 
+## Four more kinds of job, with real keys (12 November 2026)
+
+The same rule, on four public sets whose answers are checked by a key or a test, not by a model's opinion of another model: IFEval (following instructions, the official strict checkers), BBH (reasoning puzzles, exact match), SimpleQA (facts, the official grading template read by a grader model) and HumanEval+ (writing a function, the extended tests run in a sandbox with no network). For these four kinds the bars are 80, 90 and 95, and the note carries the full ladder from 20 to 95.
+
+| Kind of job | Cheapest at 80 | Cheapest at 90 | Cheapest at 95 |
+|---|---|---|---|
+| Following instructions (IFEval) | `amazon/nova-micro-v1`, $0.052 | `meta-llama/llama-3.3-70b-instruct`, $0.290 | none |
+| Reasoning puzzles (BBH) | `google/gemma-4-26b-a4b-it`, $0.054 | none | none |
+| Facts (SimpleQA) | none | none | none |
+| Writing a function (HumanEval+) | `qwen/qwen3.7-flash@think-off`, $0.039 | `google/gemma-4-26b-a4b-it`, $0.046 | none |
+
+66 settings answered 100 tasks of each kind on 12 November 2026, cheapest first until each kind's budget ran out; the cheapest hits answered 100 fresh tasks (64 on HumanEval+, which has 164 problems). $6.33 in all. Three things to know:
+
+1. **Facts are the one kind where price buys accuracy.** The best of 61 settings got 62 of 100 on SimpleQA, at $1.19 per 1,000. Only 8 settings reached 20.
+2. **One good run is still not enough.** Of 21 hits re-tested on fresh tasks, 3 fell under their bar.
+3. **A checker that says "unmeasured" hides a model.** A reply with no answer line on BBH was first read as unmeasured, and that dropped 34 of 61 settings from the table. It is wrong, and counted. The pre-registration's addendum 1 records it.
+
+The tables, the per-task right or wrong matrix and the plan written before the first call are [docs/PUBLIC_SETS_2026-11-12.md](docs/PUBLIC_SETS_2026-11-12.md), `data/public_sets_2026-11-12_outcomes.json` and [docs/PUBLIC_SETS_PREREG_2026-11-12.md](docs/PUBLIC_SETS_PREREG_2026-11-12.md). `tests/test_public_sets_data.py` recounts the matrix to the table. `python -m router report` does not print these tables yet.
+
 ## Why This Matters
 
 The world is headed toward spending billions on AI tokens every year. Most routing today is manual or nonexistent. Every query gets sent to the same model, regardless of difficulty. A formatting task and a complex reasoning problem get the same $0.06 API call.
@@ -158,6 +177,8 @@ The learned scorer and its training and evaluation scripts need PyTorch and the 
 | `data/outcomes_2026-11-06.json` | Right or wrong for every setting on every task |
 | `data/suspect_keys_2026-11-06.json` | Answer keys the strongest settings disagree with |
 | `data/seed_weights.json` | Seed weights of the sixteen phi functions |
+| `data/public_sets_2026-11-12_table.json` | 12 November 2026: right answers out of 100 per setting on IFEval, BBH, SimpleQA and HumanEval+, the ladder from 20 to 95, the options at 80, 90 and 95, spend |
+| `data/public_sets_2026-11-12_outcomes.json` | Right or wrong for every setting on every task of those four sets, first and fresh halves |
 
 ## Training Data
 

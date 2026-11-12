@@ -2,6 +2,21 @@
 
 All notable changes to S(M,T) will be documented in this file.
 
+## [data 2026-11-12] - 2026-11-12
+
+### Four more kinds of job, measured with real keys
+
+- `data/public_sets_2026-11-12_table.json` and `data/public_sets_2026-11-12_outcomes.json`: 66 settings on 100
+  tasks each of IFEval, BBH, SimpleQA and HumanEval+, the cheapest hits on fresh tasks, bars 80, 90 and 95, the
+  ladder from 20 to 95. Options: IFEval 80 `amazon/nova-micro-v1`, 90 `meta-llama/llama-3.3-70b-instruct`; BBH 80
+  `google/gemma-4-26b-a4b-it`; HumanEval+ 80 `qwen/qwen3.7-flash@think-off`, 90 `google/gemma-4-26b-a4b-it`;
+  SimpleQA none. $6.33 through OpenRouter.
+- `docs/PUBLIC_SETS_2026-11-12.md` (the report) and `docs/PUBLIC_SETS_PREREG_2026-11-12.md` (the plan, committed
+  before the first call, with addendum 1: a BBH reply with no answer line is wrong, not unmeasured; money moved
+  between kinds inside the $7).
+- `tests/test_public_sets_data.py` recounts the matrix to the table. `python -m router report` does not print
+  these tables yet; the paper does not carry them yet.
+
 ## [paper 1.5] - 2026-11-07
 
 ### The bar as a gate, the quality gap named, the November 2026 measurement in the paper
