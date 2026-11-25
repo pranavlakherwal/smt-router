@@ -14,7 +14,7 @@ That's it. Gates filter out endpoints that can't handle the task. Compatibility 
 
 ## Try it in a minute
 
-These four lines ran as of 26 November 2026:
+The last line ran from this repo as of 26 November 2026:
 ```
 git clone https://github.com/pranavlakherwal/smt-router.git
 cd smt-router
@@ -161,7 +161,7 @@ What the engine does today:
 - **It refuses instead of guessing.** An empty query is an error. A misnamed field is an error. A bar on a kind of job with no measured tasks selects nothing and says "NOT MEASURED".
 - **It writes nothing** unless you set `SMT_ROUTER_STATE_DIR`. See `.env.example`.
 
-The benchmark database behind the paper's data-grounded scores (14.3 million rows) is not shipped. Without it those scores are fixed priors, and every score says where it came from: measured, computed, runtime or prior. Source: our own count of that database, as of 12 November 2026.
+The benchmark database behind the paper's data-grounded scores (14.3 million rows) is not shipped. Without it those scores are fixed priors, and every score says where it came from: measured, computed, runtime or prior. Source: our own records, as of 6 November 2026.
 
 | File | Description |
 |------|-------------|
@@ -219,9 +219,9 @@ The benchmark table above is from the paper (first reported 25 March 2026, uncha
 | Kinds of job with a cheapest setting that cleared its bar twice, of 12 bars across four kinds | 7 of 12 | 6 Nov 2026 | 66 settings, 100 tasks then 100 fresh tasks per kind. Maths 3, science 3, exam 1, claims 0 |
 | Hits that fell under their bar on fresh tasks | 7 of 21 | 6 Nov 2026 | a hit is a setting that reached a bar on the first 100 tasks |
 | Answer keys the strongest settings disagree with, per 100 tasks | maths 0, science 1, claims 7, exam 5 | 6 Nov 2026 | at least four of the five strongest settings agree against the key |
-| Source: paper v1.5, Section 9 (first row), our own runs of 4 and 5 November (rows two to five) and [docs/ROUTE_OPTIONS_2026-11.md](docs/ROUTE_OPTIONS_2026-11.md) (the rest) | | as of 6 Nov 2026 | |
+| Source: paper v1.5, Section 10.4 (first row), our own runs of 4 and 5 November (rows two to five) and [docs/ROUTE_OPTIONS_2026-11.md](docs/ROUTE_OPTIONS_2026-11.md) (the rest) | | as of 6 Nov 2026 | |
 
-Task sets: GSM8K, MMLU, ARC-Challenge and SciFact, 50 tasks each, drawn with a fixed seed. Checkers hold no model. The question, the sets, the routes and the statistics were written down before the first call. Source: our own run, as of 5 November 2026.
+Task sets: GSM8K, MMLU, ARC-Challenge and SciFact, 50 tasks each, drawn with a fixed seed. Checkers hold no model. The question, the sets, the routes and the statistics were written down before the first call. Source: our own records, as of 5 November 2026.
 
 What these rows measure: the shadow router that runs on our own prompts, which scores capability times complexity times cost from a static registry. They do not measure the learned bilinear scorer in `router/learned_phi.py`, which has not been run on these tasks.
 
@@ -238,7 +238,7 @@ What we read from them:
 
 So the honest recommendation text is: S(M,T) is a scoring form with a cost replay and a measured table behind it, not a validated router. Use the table to pick a cheap model for maths word problems, science questions or an exam-style job, at the bar you need. Re-test on your own tasks before you switch live traffic.
 
-The shadow router that logs a pick beside every prompt without changing it runs inside our own systems today (19,000 logged decisions since 20 March 2026). It is not yet packaged for release. Since 6 November it also logs the three options beside its pick. Source: our own shadow-routing log, as of 6 November 2026.
+The shadow router that logs a pick beside every prompt without changing it runs inside our own systems today (19,000 logged decisions since 20 March 2026). It is not yet packaged for release. Since 6 November it also logs the three options beside its pick. Source: our own records, as of 6 November 2026.
 
 ## Requirements
 
