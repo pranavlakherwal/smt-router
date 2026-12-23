@@ -2,6 +2,31 @@
 
 All notable changes to S(M,T) will be documented in this file.
 
+## [code 0.3.0] - 2026-12-23
+
+### A model that is no longer served is never named as a pick
+
+**Why:** on 23 December 2026 six of the seven picks on the front page could not be called as measured.
+Three models had lost their last provider: `inclusionai/ling-3.0-tiny`, `inclusionai/ling-3.0-flash` and
+`inception/mercury-2.5`. A fourth name, `upstage/solar-mini4`, answered as Solar Mini 4.5, a later model
+that we never measured.
+
+**What changed:**
+- `router/served.py` and `data/served.json`: a dated check of which measured models OpenRouter still serves.
+  A model is gone when its name is not on the public list, or when the name answers as a version released
+  after we measured it.
+- `python -m router options`, `route` and `table` read that list before they answer. They pass over a gone
+  model and name it. `--offline`, or a list that cannot be read, falls back to `data/served.json` and says so.
+  Before this release the command line never went online.
+- `python -m router served`: exit 1 when a pick we ship is gone. `--write` keeps the day's answer.
+- The Python engine uses `data/served.json` and stays off the network.
+- README: both option tables are filled from `data/` and pass over gone models. The picks are the cheapest
+  settings that cleared their bar twice in November and are still served. No setting was measured again.
+  `docs/ROUTE_OPTIONS_2026-11.md` keeps the picks of its day, with a dated line.
+- Tests: a monthly table may hold fewer settings than the one before it when each missing setting is named
+  with a reason (`not_measured`). Before, any table under 60 settings failed. A test now fails when the front
+  page names a model that is gone.
+
 ## [data 2026-11-12] - 2026-11-12
 
 ### Four more kinds of job, measured with real keys

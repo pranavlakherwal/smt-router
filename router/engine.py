@@ -18,6 +18,8 @@ Two ways to ask:
 With a bar, an endpoint must have cleared it twice on measured tasks of that kind (gate 6),
 and the cheapest by measured cost per task is selected. The S(M,T) score is still computed
 and shown, and it does not choose. Without a bar, the highest score is selected.
+
+A model that is no longer served is never selected, and explain() names it (router/served.py).
 """
 
 import json
@@ -149,11 +151,12 @@ class RoutingEngine:
         selected = top_k[0] if top_k else None
         reason = ""
         if selected is None:
-            reason = (
-                f"no endpoint cleared {task.bar} twice on {self.measured.label(kind).lower()}"
-                if task.bar is not None
-                else "no endpoint passed all gates"
-            )
+            reason = "no endpoint passed all gates"
+            if task.bar is not None:
+                on = f"cleared {task.bar} twice on {self.measured.label(kind).lower()}"
+                held = self.measured.qualifiers(kind, task.bar)
+                all_gone = held and all(self.measured.gone(n) for n in held)
+                reason = f"every endpoint that {on} is gone from OpenRouter" if all_gone else f"no endpoint {on}"
 
         # Build decision
         decision = RoutingDecision(
@@ -278,6 +281,13 @@ class RoutingEngine:
                 lines.append(f"  {se.endpoint.name}: {'; '.join(reasons)}")
             if len(shown) < len(failed):
                 lines.append(f"  ... and {len(failed) - len(shown)} more")
+
+        # Measured, and no longer served
+        gone = [ep for ep in self.registry.get_all() if ep.metadata.get("gone")]
+        if gone:
+            lines.append("")
+            lines.append(f"Never selected, the model is gone ({len(gone)}):")
+            lines += [f"  {ep.name}: {ep.metadata['gone']}" for ep in gone]
 
         return "\n".join(lines)
 

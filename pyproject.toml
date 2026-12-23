@@ -1,6 +1,6 @@
 [project]
 name = "smt-router"
-version = "0.2.0"
+version = "0.3.0"
 description = "S(M,T): scoring AI endpoints. The paper, the routing engine, and a measured table of which cheap model does which job."
 readme = "README.md"
 license = { text = "MIT" }

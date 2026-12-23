@@ -23,7 +23,7 @@ def row(right, usd, fresh_right=None, n=100):
     }
 
 
-def make_table(rows):
+def make_table(rows, served=None, **extra):
     """rows: {entry: {kind: row}} -> a MeasuredTable. List prices are set dear for cheap-to-run
     entries on purpose, so a test can tell measured cost from list price."""
     kinds = sorted({k for e in rows.values() for k in e})
@@ -40,7 +40,18 @@ def make_table(rows):
         }
         for name, ks in rows.items()
     }
-    return MeasuredTable(table={"as_of": "2000-01-01", "kinds": {k: {"label": k} for k in kinds}, "entries": entries})
+    table = {"as_of": "2000-01-01", "kinds": {k: {"label": k} for k in kinds}, "entries": entries, **extra}
+    return MeasuredTable(table=table, served=served)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """No test reads the live model list. A test that needs one hands over a made-up list."""
+
+    def refuse(*a, **k):
+        raise OSError("the tests do not go online")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
 
 
 @pytest.fixture

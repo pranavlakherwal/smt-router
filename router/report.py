@@ -3,16 +3,20 @@
   python -m router report            all tables, as Markdown
   python -m router report --only t3  one table
 
+The numbered tables are the record of the day of the measurement, so they name withdrawn models too.
+The README's own table passes them over (data/served.json).
+
 Nothing here calls a model. A reader can recount every number from data/measured_capability.json
 and data/outcomes_*.json.
 """
 
 import json
 import math
+from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 from router.config import DATA_DIR
-from router.measured import BARS, MeasuredTable
+from router.measured import BARS, PUBLIC_BARS, MeasuredTable
 from router.models import Task
 
 OFF = "@think-off"
@@ -379,12 +383,53 @@ def compact_options(t: MeasuredTable) -> str:
     return _md(["Kind of job", "Cheapest at 90", "Cheapest at 95", "Cheapest at 98"], rows)
 
 
+PUBLIC_LABELS = {
+    "ifeval_following": "Following instructions (IFEval)",
+    "bbh_reasoning": "Reasoning puzzles (BBH)",
+    "simpleqa_facts": "Facts (SimpleQA)",
+    "humaneval_coding": "Writing a function (HumanEval+)",
+}
+
+
+def public_options(t: MeasuredTable) -> str:
+    """The README's table of the public sets, with the cost of the first tasks."""
+    p = MeasuredTable.public_sets(t.served)
+    rows = []
+    for kind in p.kinds:
+        named = [o["entry"] for o in p.options(kind, PUBLIC_BARS)["options"]]
+        cells = [f"`{n}`, ${_usd(p.row(n, kind)['usd_per_task'])}" if n else "none" for n in named]
+        rows.append([PUBLIC_LABELS.get(kind, p.label(kind)), *cells])
+    d = date.fromisoformat(p.as_of)
+    source = f"Source: `data/public_sets_{p.as_of}_table.json`, as of {d.day} {d.strftime('%B %Y')}"
+    table = _md(["Kind of job", *[f"Cheapest at {b}" for b in PUBLIC_BARS]], [*rows, [source, "", "", ""]])
+    return table.replace("|  |  |  |", "| | | |") + "\n\n" + passed_over(p, PUBLIC_BARS)
+
+
+def passed_over(t: MeasuredTable, bars: Tuple[int, ...] = BARS) -> str:
+    """One line for the README: the cheaper settings the table above it leaves out, and why."""
+    if t.served is None:
+        return ""
+    out = {}
+    for kind in t.kinds:
+        for o in t.options(kind, bars)["options"]:
+            out.update(o["passed_over"])
+    d = date.fromisoformat(t.served.checked)
+    day = f"{d.day} {d.strftime('%B %Y')}"
+    names = "; ".join(f"`{n}` ({why})" for n, why in sorted(out.items()))
+    left_out = f"Left out, because they can no longer be called as we measured them: {names}."
+    what = left_out if out else "Every model in this table is still served."
+    return f"Looked up on OpenRouter's public list. {what} Source: `data/served.json`, as of {day}."
+
+
 def fill(text: str, table: Optional[MeasuredTable] = None) -> str:
     """Rewrite every block between <!-- name --> and <!-- /name --> markers with the table of that name."""
-    t = table or MeasuredTable()
-    blocks = {key: fn for key, (_title, fn) in TABLES.items()}
-    blocks["options"] = compact_options
-    for key, fn in blocks.items():
+    now = table or MeasuredTable()
+    record = now.as_measured()
+    blocks = {key: (fn, record) for key, (_title, fn) in TABLES.items()}
+    blocks["options"] = (compact_options, now)
+    blocks["served"] = (passed_over, now)
+    blocks["public"] = (public_options, now)
+    for key, (fn, t) in blocks.items():
         a, b = f"<!-- {key} -->", f"<!-- /{key} -->"
         if a in text and b in text:
             head, rest = text.split(a, 1)
@@ -406,7 +451,7 @@ TABLES = {
 
 
 def render(only: Optional[str] = None, table: Optional[MeasuredTable] = None) -> str:
-    t = table or MeasuredTable()
+    t = (table or MeasuredTable()).as_measured()
     parts = []
     for key, (title, fn) in TABLES.items():
         if only and key != only:

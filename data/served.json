@@ -1,0 +1,27 @@
+{
+ "checked": "2026-12-23",
+ "source": "https://openrouter.ai/api/v1/models",
+ "note": "Read by hand on this day, from the list and from each model's own page, for every model that cleared a bar twice in either table. The other measured models were not looked up. python -m router served --write looks up all of them and replaces this file.",
+ "served": [
+  "amazon/nova-micro-v1",
+  "deepseek/deepseek-v3.2",
+  "google/gemma-4-26b-a4b-it",
+  "google/gemma-4-31b-it",
+  "inclusionai/ling-3.1-flash",
+  "meta-llama/llama-3.3-70b-instruct",
+  "meta-llama/llama-4-scout",
+  "mistralai/mistral-small-24b-instruct-2501",
+  "openai/gpt-5.6-luna",
+  "openai/gpt-6-luna",
+  "prism-ml/ternary-bonsai-2-9b",
+  "qwen/qwen3.7-flash"
+ ],
+ "gone": {
+  "inception/mercury-2.5": "no provider since 8 November 2026",
+  "inclusionai/ling-3.0-flash": "no provider since 22 December 2026",
+  "inclusionai/ling-3.0-tiny": "no provider since 30 November 2026",
+  "nex-agi/nex-n2.5-mini": "not on OpenRouter's list",
+  "nvidia/nemotron-3-nano-30b-a3b": "not on OpenRouter's list",
+  "upstage/solar-mini4": "the name now answers as upstage/solar-mini-4-5-20261125, released after we measured"
+ }
+}
