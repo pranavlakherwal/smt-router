@@ -4,6 +4,8 @@ For each kind of job we name the cheapest model setting that got 90, 95 and 98 a
 
 Written 6 November 2026. Measured by us on 5 and 6 November 2026. No outside party has checked it. Every table below is printed from the files in `data/` by `python -m router report`.
 
+**Added 23 December 2026.** This note is the record of 6 November, so it keeps the picks of that day. At least six of the models it names can no longer be called as we measured them; `data/served.json` says why. The current picks are in the [README](../README.md).
+
 ## The rule
 
 Routing should find the cheapest model that does the job, not the best model.
@@ -274,4 +276,4 @@ python -m router report --only t3
 python -m pytest -q
 ```
 
-Nothing here calls a model or the network. To add a model, answer the same 400 tasks with it and add its row to `data/measured_capability.json`. The script that calls the models is not in this repository yet.
+Nothing here calls a model. `options`, `route` and `table` read OpenRouter's public model list first, so they can name other picks than this note; `--offline` skips that. To add a model, answer the same 400 tasks with it and add its row to `data/measured_capability.json`. The script that calls the models is not in this repository yet.

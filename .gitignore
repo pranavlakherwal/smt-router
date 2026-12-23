@@ -42,6 +42,7 @@ data/*
 !data/outcomes_*.json
 !data/suspect_keys_*.json
 !data/public_sets_*.json
+!data/served.json
 
 # Local state and tool caches
 .smt_router/

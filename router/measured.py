@@ -7,6 +7,7 @@ The rule this module implements:
   1. A setting "hits" a bar when its right answers on the first tasks reach the bar.
   2. It "holds" the bar when it reaches it again on fresh tasks it had not seen.
   3. The option at a bar is the cheapest setting that hit and held, by measured cost per task.
+  4. A setting whose model is no longer served is passed over, and named (router/served.py).
 So a kind of job has up to three options, one each at 90, 95 and 98 right in 100.
 
 A setting is a model with its request settings. An entry whose name ends "@think-off" is the
@@ -21,9 +22,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from router.config import DATA_DIR
 from router.models import Endpoint, EndpointType, TaskType
+from router.served import ServedCheck
 
 MEASURED_PATH = DATA_DIR / "measured_capability.json"
 BARS = (90, 95, 98)
+PUBLIC_BARS = (80, 90, 95)  # the bars of the public sets
 
 # Plain names for the measured kinds.
 ALIASES = {
@@ -58,8 +61,15 @@ def _held(row: Dict[str, Any], bar: int) -> bool:
 class MeasuredTable:
     """The measured pass rates, and the options they support."""
 
-    def __init__(self, path: Optional[Path] = None, table: Optional[Dict[str, Any]] = None):
+    def __init__(
+        self,
+        path: Optional[Path] = None,
+        table: Optional[Dict[str, Any]] = None,
+        served: Optional[ServedCheck] = None,
+    ):
         if table is None:
+            if path is None and served is None:
+                served = ServedCheck.shipped()
             path = Path(path) if path else MEASURED_PATH
             if not path.exists():
                 raise FileNotFoundError(f"Measured table not found at {path}. The file ships with the repository.")
@@ -68,6 +78,18 @@ class MeasuredTable:
             if key not in table:
                 raise ValueError(f"measured table has no '{key}'")
         self._t = table
+        # Which models can still be called. None means nobody asked, and nothing is passed over.
+        self.served = served
+
+    @classmethod
+    def public_sets(cls, served: Optional[ServedCheck] = None) -> "MeasuredTable":
+        """The newest table of public sets (IFEval, BBH, SimpleQA, HumanEval+), read by the same rule."""
+        newest = sorted(DATA_DIR.glob("public_sets_*_table.json"))[-1]
+        return cls(table=json.loads(newest.read_text()), served=served or ServedCheck.shipped())
+
+    def as_measured(self) -> "MeasuredTable":
+        """The same table on the day it was measured, with no model passed over."""
+        return MeasuredTable(table=self._t)
 
     # ----- what is in the table -----
 
@@ -102,6 +124,26 @@ class MeasuredTable:
         e = self.entries.get(entry)
         return (e.get("kinds") or {}).get(kind) if e else None
 
+    def picks(self, bars: Tuple[int, ...] = BARS) -> List[str]:
+        """The model of every option this table names today."""
+        named = [o for k in self.kinds for o in self.options(k, bars)["options"] if o["entry"]]
+        return sorted({o["model"] for o in named})
+
+    @property
+    def models(self) -> List[str]:
+        return sorted({e.get("model", n) for n, e in self.entries.items()})
+
+    @property
+    def not_measured(self) -> Dict[str, str]:
+        """Settings the table before this one held and this one does not, each with the reason."""
+        return self._t.get("not_measured") or {}
+
+    def gone(self, entry: str) -> Optional[str]:
+        """Why this entry's model can no longer be called as measured, or None."""
+        if self.served is None or entry not in self.entries:
+            return None
+        return self.served.gone(self.entries[entry].get("model", entry))
+
     # ----- the bar -----
 
     def status(self, entry: str, kind: str, bar: int) -> Tuple[bool, str]:
@@ -133,16 +175,23 @@ class MeasuredTable:
         for b in bars:
             hits = [n for n in self.entries if _hit(self.row(n, kind), b)]
             retested = [n for n in hits if self.row(n, kind).get("fresh_n")]
-            twice = self.qualifiers(kind, b)
+            held = self.qualifiers(kind, b)
+            twice = [n for n in held if not self.gone(n)]
+            cheaper = held[: held.index(twice[0])] if twice else held
+            passed_over = {n: self.gone(n) for n in cheaper}
             if not twice:
-                why = "no setting cleared this bar twice" if hits else "no setting reached this bar"
+                if held:
+                    why = "every setting that cleared this bar twice is gone from OpenRouter"
+                else:
+                    why = "no setting cleared this bar twice" if hits else "no setting reached this bar"
                 out.append(
                     {
                         "bar": b,
                         "entry": None,
                         "settings_that_hit": len(hits),
                         "settings_retested": len(retested),
-                        "settings_that_held": 0,
+                        "settings_that_held": len(held),
+                        "passed_over": passed_over,
                         "why": why,
                     }
                 )
@@ -167,7 +216,8 @@ class MeasuredTable:
                     "usd_per_1000": round(usd * 1000, 4),
                     "settings_that_hit": len(hits),
                     "settings_retested": len(retested),
-                    "settings_that_held": len(twice),
+                    "settings_that_held": len(held),
+                    "passed_over": passed_over,
                 }
             )
         return {"kind": kind, "label": self.label(kind), "as_of": self.as_of, "options": out}
@@ -191,6 +241,7 @@ class MeasuredTable:
         for name, e in self.entries.items():
             off = name.endswith("@think-off")
             thinks = (not off) and (name in thinkers or (e.get("mean_thinking_tokens") or 0) > 0)
+            gone = self.gone(name)
             eps.append(
                 Endpoint(
                     id=name,
@@ -204,7 +255,12 @@ class MeasuredTable:
                     cost_per_million_input=float(e.get("price_in_per_m") or 0.0),
                     cost_per_million_output=float(e.get("price_out_per_m") or 0.0),
                     tags=["measured"],
-                    metadata={"extra_body": e.get("extra_body") or {}, "measured_as_of": self.as_of},
+                    available=gone is None,
+                    metadata={
+                        "extra_body": e.get("extra_body") or {},
+                        "measured_as_of": self.as_of,
+                        **({"gone": gone} if gone else {}),
+                    },
                 )
             )
         return eps

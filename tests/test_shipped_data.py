@@ -2,6 +2,8 @@
 
 import json
 
+from conftest import make_table, row
+
 import router.config as config
 from router.__main__ import main
 from router.measured import MeasuredTable
@@ -9,12 +11,46 @@ from router.measured import MeasuredTable
 
 def test_every_entry_answered_every_task_of_every_kind():
     t = MeasuredTable()
-    assert len(t.kinds) == 4 and len(t.entries) >= 60
+    assert len(t.kinds) == 4 and t.entries
     for name, e in t.entries.items():
         assert set(e["kinds"]) == set(t.kinds), name
         for kind, r in e["kinds"].items():
             assert r["n"] == 100 and 0 <= r["right"] <= 100, (name, kind)
             assert (r["fresh_n"] is None) == (r["fresh_right"] is None), (name, kind)
+
+
+def unexplained(before, table):
+    """What is wrong with a table that holds fewer settings than the one before it. [] when nothing is.
+
+    A withdrawn model cannot be measured again, so a table may shrink. It may not shrink in silence:
+    every setting that is missing is named under "not_measured" with a reason. A run that lost more
+    than half of the settings is a broken run, whatever its reasons say."""
+    missing = set(before) - set(table.entries)
+    bad = sorted(n for n in missing if not str(table.not_measured.get(n) or "").strip())
+    if len(missing) * 2 > len(before):
+        bad.append(f"{len(missing)} of {len(before)} settings are missing")
+    return bad
+
+
+def test_the_table_accounts_for_every_setting_of_the_table_before_it():
+    t = MeasuredTable()
+    files = sorted(config.DATA_DIR.glob("outcomes_*.json"))
+    settings = [list(json.loads(f.read_text())["first"]["entries"]) for f in files]
+    assert set(settings[-1]) == set(t.entries)
+    assert unexplained(settings[-2] if len(settings) > 1 else [], t) == []
+
+
+def test_a_setting_that_goes_missing_needs_a_reason():
+    before = ["a", "b", "c", "d"]
+    left = {n: {"k": row(95, 0.00001)} for n in ("a", "b", "c")}
+    assert unexplained(before, make_table(left)) == ["d"]
+    assert unexplained(before, make_table(left, not_measured={"d": " "})) == ["d"]
+    assert unexplained(before, make_table(left, not_measured={"d": "not on OpenRouter's list"})) == []
+
+
+def test_a_run_that_lost_most_settings_is_refused_even_with_reasons():
+    t = make_table({"a": {"k": row(95, 0.00001)}}, not_measured=dict.fromkeys("bcd", "the run stopped"))
+    assert unexplained(list("abcd"), t) == ["3 of 4 settings are missing"]
 
 
 def test_the_right_or_wrong_matrix_recounts_to_the_table():

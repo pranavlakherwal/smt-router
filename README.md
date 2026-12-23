@@ -14,7 +14,7 @@ That's it. Gates filter out endpoints that can't handle the task. Compatibility 
 
 ## Try it in a minute
 
-The last line ran from this repo as of 26 November 2026:
+The last line ran from this repo as of 23 December 2026:
 ```
 git clone https://github.com/pranavlakherwal/smt-router.git
 cd smt-router
@@ -22,29 +22,33 @@ pip install "pydantic>=2"
 python -m router options --kind maths
 ```
 
-The option lines it prints, as of 26 November 2026. Source: `data/measured_capability.json`.
+The option lines it prints, as of 23 December 2026. Source: `data/measured_capability.json` and `data/served.json`.
 ```
 Maths word problems, measured 2026-11-06
-  90: inclusionai/ling-3.0-tiny@think-off  91 of 100, then 90 of 100 on fresh tasks  $0.01 per 1,000 tasks
-  95: inclusionai/ling-3.0-flash  99 of 100, then 98 of 100 on fresh tasks  $0.02 per 1,000 tasks
-  98: inclusionai/ling-3.0-flash  99 of 100, then 98 of 100 on fresh tasks  $0.02 per 1,000 tasks
+  90: mistralai/mistral-small-24b-instruct-2501  97 of 100, then 96 of 100 on fresh tasks  $0.03 per 1,000 tasks
+  95: mistralai/mistral-small-24b-instruct-2501  97 of 100, then 96 of 100 on fresh tasks  $0.03 per 1,000 tasks
+  98: meta-llama/llama-4-scout  98 of 100, then 98 of 100 on fresh tasks  $0.06 per 1,000 tasks
 ```
 
-No key, no network, no model call. The answer comes from a table we measured and dated.
+No key and no model call. The answer comes from a table we measured and dated. Before it names a pick, the command looks the model up on OpenRouter's public list and passes over any that is gone. Add `--offline` to read nothing online and use our last check, `data/served.json`.
 
 ## Which cheap model does this job well enough? (6 November 2026)
 
 Routing should find the cheapest model that does the job, not the best model. So for each kind of job we name up to three options: the cheapest setting that got 90, 95 and 98 answers right in 100. Each one cleared its bar twice, on 100 tasks and again on 100 fresh ones. Prices are dollars per 1,000 tasks. Source: [docs/ROUTE_OPTIONS_2026-11.md](docs/ROUTE_OPTIONS_2026-11.md), as of 6 November 2026.
 
-Source: `data/measured_capability.json`, as of 6 November 2026.
+Right answers and costs are from the day we measured. Source: `data/measured_capability.json`, as of 6 November 2026.
 <!-- options -->
 | Kind of job | Cheapest at 90 | Cheapest at 95 | Cheapest at 98 |
 |---|---|---|---|
-| Maths word problems | `inclusionai/ling-3.0-tiny@think-off`, $0.008 | `inclusionai/ling-3.0-flash`, $0.020 | `inclusionai/ling-3.0-flash`, $0.020 |
-| Science questions | `inclusionai/ling-3.0-tiny@think-off`, $0.007 | `upstage/solar-mini4`, $0.017 | `openai/gpt-6-luna`, $0.043 |
+| Maths word problems | `mistralai/mistral-small-24b-instruct-2501`, $0.027 | `mistralai/mistral-small-24b-instruct-2501`, $0.027 | `meta-llama/llama-4-scout`, $0.064 |
+| Science questions | `mistralai/mistral-small-24b-instruct-2501`, $0.020 | `mistralai/mistral-small-24b-instruct-2501`, $0.020 | `openai/gpt-6-luna`, $0.043 |
 | Checking a claim against a paper | none | none | none |
-| General knowledge exam | `inception/mercury-2.5@think-off`, $0.031 | none | none |
+| General knowledge exam | `openai/gpt-6-luna`, $0.087 | none | none |
 <!-- /options -->
+
+<!-- served -->
+Looked up on OpenRouter's public list. Left out, because they can no longer be called as we measured them: `inception/mercury-2.5@think-off` (no provider since 8 November 2026); `inclusionai/ling-3.0-flash` (no provider since 22 December 2026); `inclusionai/ling-3.0-tiny@think-off` (no provider since 30 November 2026); `nex-agi/nex-n2.5-mini` (not on OpenRouter's list); `nvidia/nemotron-3-nano-30b-a3b@think-off` (not on OpenRouter's list); `upstage/solar-mini4` (the name now answers as upstage/solar-mini-4-5-20261125, released after we measured). Source: `data/served.json`, as of 23 December 2026.
+<!-- /served -->
 
 56 models in 66 settings answered the same 400 tasks on 5 and 6 November 2026. We measured this ourselves, and no outside party has checked it. Source: `data/outcomes_2026-11-06.json`, as of 6 November 2026. Three things to know before you use it:
 
@@ -59,6 +63,7 @@ The method, every table and the limits are in [docs/ROUTE_OPTIONS_2026-11.md](do
 
 The same rule, on four public sets whose answers are checked by a key or a test, not by a model's opinion of another model: IFEval (following instructions, the official strict checkers), BBH (reasoning puzzles, exact match), SimpleQA (facts, the official grading template read by a grader model) and HumanEval+ (writing a function, the extended tests run in a sandbox with no network). For these four kinds the bars are 80, 90 and 95, and the note carries the full ladder from 20 to 95. Source: [docs/PUBLIC_SETS_2026-11-12.md](docs/PUBLIC_SETS_2026-11-12.md), as of 12 November 2026.
 
+<!-- public -->
 | Kind of job | Cheapest at 80 | Cheapest at 90 | Cheapest at 95 |
 |---|---|---|---|
 | Following instructions (IFEval) | `amazon/nova-micro-v1`, $0.052 | `meta-llama/llama-3.3-70b-instruct`, $0.290 | none |
@@ -66,6 +71,9 @@ The same rule, on four public sets whose answers are checked by a key or a test,
 | Facts (SimpleQA) | none | none | none |
 | Writing a function (HumanEval+) | `qwen/qwen3.7-flash@think-off`, $0.039 | `google/gemma-4-26b-a4b-it`, $0.046 | none |
 | Source: `data/public_sets_2026-11-12_table.json`, as of 12 November 2026 | | | |
+
+Looked up on OpenRouter's public list. Every model in this table is still served. Source: `data/served.json`, as of 23 December 2026.
+<!-- /public -->
 
 66 settings answered 100 tasks of each kind on 12 November 2026, cheapest first until each kind's budget ran out; the cheapest hits answered 100 fresh tasks (64 on HumanEval+, which has 164 problems). $6.33 in all. Source: `data/public_sets_2026-11-12_table.json`, as of 12 November 2026. Three things to know:
 
@@ -120,7 +128,7 @@ Convergence proofs and adversarial analysis are in the appendices.
 
 ## Code
 
-The routing engine needs Python 3.9 or later and `pydantic`. It reads two small files in `data/` and calls no model. Source: `pyproject.toml`, as of 26 November 2026.
+The routing engine needs Python 3.9 or later and `pydantic`. It reads three small files in `data/` and calls no model. Source: `pyproject.toml` and `router/`, as of 23 December 2026.
 ```
 pip install "pydantic>=2"
 python examples/route_one.py        # one task, routed two ways, with the reasons
@@ -128,6 +136,7 @@ python -m router options            # the three options for every measured kind 
 python -m router route --kind maths --bar 95 "<task>"    # the recommended call
 python -m router route --kind science --bar 95 "Why does ice float on water?"
 python -m router table --kind exam --top 10
+python -m router served             # which measured models OpenRouter still serves today
 pip install pytest && python -m pytest -q
 ```
 
@@ -159,6 +168,7 @@ What the engine does today:
 - **With a bar,** the bar is a gate. An endpoint passes only if it cleared the bar twice on measured tasks of that kind. The cheapest endpoint that passes is selected. This is the rule the November measurements support.
 - **With no bar,** the engine ranks by the paper's score, with the measured pass rate as the capability input. That ranking picks the most accurate cheap setting. We have not shown that it beats a simpler rule.
 - **It refuses instead of guessing.** An empty query is an error. A misnamed field is an error. A bar on a kind of job with no measured tasks selects nothing and says "NOT MEASURED".
+- **It never selects a withdrawn model.** The command line reads OpenRouter's public list first. The Python engine uses our last check, `data/served.json`, and stays off the network.
 - **It writes nothing** unless you set `SMT_ROUTER_STATE_DIR`. See `.env.example`.
 
 The benchmark database behind the paper's data-grounded scores (14.3 million rows) is not shipped. Without it those scores are fixed priors, and every score says where it came from: measured, computed, runtime or prior. Source: our own records, as of 6 November 2026.
@@ -167,6 +177,7 @@ The benchmark database behind the paper's data-grounded scores (14.3 million row
 |------|-------------|
 | `engine.py` | Main routing engine |
 | `measured.py` | The measured table: bars, options, endpoints |
+| `served.py` | Which measured models can still be called |
 | `gates.py` | Multiplicative gate layer, six gates |
 | `scorer.py` | S(M,T) scoring implementation |
 | `phi_evaluators.py`, `phi_mapper.py` | The sixteen phi functions and the records that ground them |
@@ -179,19 +190,20 @@ The benchmark database behind the paper's data-grounded scores (14.3 million row
 | `data_pipeline.py` | Unified data ingestion from 5 public datasets |
 | `leave_one_out.py` | Leave-one-out generalization analysis |
 | `model_registry.py` | Model registry (180 aliases to 48 models) |
-| Source: the files in `router/` | as of 12 November 2026 |
+| Source: the files in `router/` | as of 23 December 2026 |
 
 The learned scorer and its training and evaluation scripts need PyTorch and the rest of the `learned` extra in `pyproject.toml`. They have not been run on the November tasks.
 
 | Data file | What it holds |
 |------|-------------|
 | `data/measured_capability.json` | Right answers out of 100 per setting and kind, measured cost, list price, date |
+| `data/served.json` | Our last look at OpenRouter's public list: which measured models are still served, and why the others are not |
 | `data/outcomes_2026-11-06.json` | Right or wrong for every setting on every task |
 | `data/suspect_keys_2026-11-06.json` | Answer keys the strongest settings disagree with |
 | `data/seed_weights.json` | Seed weights of the sixteen phi functions |
 | `data/public_sets_2026-11-12_table.json` | 12 November 2026: right answers out of 100 per setting on IFEval, BBH, SimpleQA and HumanEval+, the ladder from 20 to 95, the options at 80, 90 and 95, spend |
 | `data/public_sets_2026-11-12_outcomes.json` | Right or wrong for every setting on every task of those four sets, first and fresh halves |
-| Source: the files in `data/` | as of 12 November 2026 |
+| Source: the files in `data/` | as of 23 December 2026 |
 
 ## Training Data
 
